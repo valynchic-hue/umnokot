@@ -137,7 +137,7 @@ function gPastila() {
   if (rem < P2) return gPastila();
   var ans = Math.floor(rem / P2);
   if (ans < 1) return gPastila();
-  return numQ("Большая упаковка пастилы стоит " + P1 + " рублей, маленькая — " + P2 + " рублей. У маши-хозяйки была одна купюра в " + B + " рублей. Она купила " + n1 + " большие упаковки и столько маленьких, на сколько хватило денег. Сколько маленьких упаковок пастилы она купила?".replace("маши-хозяйки", "Марина"),
+  return numQ("Большая упаковка пастилы стоит " + P1 + " рублей, маленькая — " + P2 + " рублей. У Марины была одна купюра в " + B + " рублей. Она купила " + n1 + " большие упаковки и столько маленьких, на сколько хватило денег. Сколько маленьких упаковок пастилы она купила?",
     ans,
     "Сначала посчитай, сколько потрачено на большие упаковки, потом раздели остаток на цену маленькой.",
     "1) " + P1 + " × " + n1 + " = " + (P1 * n1) + " (руб.) — за большие. 2) " + B + " − " + (P1 * n1) + " = " + rem + " (руб.) — осталось. 3) " + rem + " : " + P2 + " = " + ans + " (упаковок), сдача " + (rem % P2) + " руб.");
@@ -292,7 +292,7 @@ function buildQuiz() {
   var t11 = [gPages, gBufet, gHats, gWagons, gTrees, gPoly, gDoll];
   shuffleArray(t11).slice(0, 3).forEach(function(f) { q.push(f()); });
   q.push(gFlip());
- q.push(gFlip());
+  q.push(gFlip());
   return shuffleArray(q);
 }
 
@@ -371,10 +371,23 @@ function showHint() {
   document.getElementById('btn-hint').classList.add('hidden');
   usedHint[idx] = true;
 }
+function umnokotSaveResult(caseNumber, stars, total) {
+  try {
+    var KEY = 'umnokot_archive';
+    var archive = {};
+    try { archive = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e) {}
+    var best = archive[caseNumber];
+    if (!best || stars > best.stars) {
+      archive[caseNumber] = {stars: stars, total: total, date: new Date().toISOString()};
+      localStorage.setItem(KEY, JSON.stringify(archive));
+    }
+  } catch(e) {}
+}
 function nextQ() {
   idx++;
   if (idx < QUESTIONS.length) render();
   else {
+    umnokotSaveResult(5, score, QUESTIONS.length);
     document.getElementById('screen-q').classList.add('hidden');
     document.getElementById('screen-end').classList.remove('hidden');
     document.getElementById('end-stars').textContent = '⭐'.repeat(score) + '☆'.repeat(QUESTIONS.length - score);
