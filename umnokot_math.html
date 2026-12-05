@@ -234,6 +234,19 @@
     let selectedQuestions = [];
     let answered = false;
 
+    function umnokotSaveResult(caseNumber, stars, total) {
+      try {
+        var KEY = 'umnokot_archive';
+        var archive = {};
+        try { archive = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e) {}
+        var best = archive[caseNumber];
+        if (!best || stars > best.stars) {
+          archive[caseNumber] = {stars: stars, total: total, date: new Date().toISOString()};
+          localStorage.setItem(KEY, JSON.stringify(archive));
+        }
+      } catch(e) {}
+    }
+
     function startGame() {
       selectedQuestions = buildQuiz();
       currentQIndex = 0;
@@ -321,6 +334,7 @@
     }
 
     function endGame() {
+      umnokotSaveResult(1, score, 14);
       document.getElementById('game-area').style.display = 'none';
       document.getElementById('end-screen').style.display = 'block';
 
