@@ -42,6 +42,58 @@
   .home-btn:hover { transform:translateY(-3px); box-shadow:0 8px 20px rgba(123,47,191,.55); }
 </style>
 </head>
+ <script>
+// Кнопка «Поделиться» — одинаковый блок для всех дел УмнОКота
+(function(){
+  function caseNumber() {
+    var t = document.title || '';
+    if (t.indexOf('хитрые') !== -1) return 5;
+    if (t.indexOf('Музей') !== -1) return 6;
+    if (t.indexOf('Русский') !== -1) return 2;
+    if (t.indexOf('Литературн') !== -1) return 3;
+    if (t.indexOf('Окружающий') !== -1) return 4;
+    if (t.indexOf('Математика') !== -1) return 1;
+    return 0;
+  }
+  function loadArchive() {
+    try { return JSON.parse(localStorage.getItem('umnokot_archive')) || {}; } catch(e) { return {}; }
+  }
+  function shareText() {
+    var n = caseNumber();
+    var names = {1:'«Цифровые улики» — математика', 2:'«Тайна великого и могучего»', 3:'«Следы на страницах»',
+                 4:'«Загадки планеты»', 5:'«Самые хитрые дела»', 6:'«Музей улик»'};
+    var r = loadArchive()[n];
+    var stars = r ? r.stars : 0, total = r ? r.total : 0;
+    var face = (total > 0 && stars === total) ? '🎉' : (total > 0 && stars * 2 >= total) ? '🐾' : '🐱';
+    return 'Дело №' + n + ' ' + (names[n] || '') + ' раскрыто! ' + face +
+           ' ⭐ ' + stars + ' из ' + total + '. Проверь себя в тренажёре «УмнОКот»!';
+  }
+  function doShare() {
+    var text = shareText();
+    if (navigator.share) {
+      navigator.share({ title: 'УмнОКот', text: text }).catch(function(){});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        function(){ alert('Текст скопирован! Вставь его в сообщение друзьям:\n\n' + text); },
+        function(){ alert(text); }
+      );
+    } else {
+      alert(text);
+    }
+  }
+  function addButton() {
+    var end = document.getElementById('screen-end');
+    if (!end || document.getElementById('btn-share')) return;
+    var b = document.createElement('button');
+    b.id = 'btn-share';
+    b.textContent = '📤 Поделиться результатом';
+    b.style.cssText = 'display:inline-block; margin:14px 0 0 8px; padding:13px 26px; font-size:17px; font-weight:bold; border:none; border-radius:14px; cursor:pointer; background:#7b2fbf; color:#fff;';
+    b.onclick = doShare;
+    end.appendChild(b);
+  }
+  addButton();
+})();
+</script>
 <body>
 <a class="home-btn" href="index.html" title="На главную — выбрать другое дело">🏠</a>
 <div id="app"><div class="card">
