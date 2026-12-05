@@ -4,6 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>УмнОКот — Главное меню</title>
+<script>
+  // СЧЁТЧИК ПОСЕЩЕНИЙ (Яндекс Метрика)
+  // Когда получите номер счётчика на metrika.yandex.ru — замените 0 на него, например: var METRIKA_ID = 12345678;
+  // Пока стоит 0, счётчик не работает и сайт ведёт себя как обычно.
+  var METRIKA_ID = 0;
+  if (METRIKA_ID) {
+    (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+    m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+    (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+    ym(METRIKA_ID, "init", { clickmap:true, trackLinks:true, accurateTrackBounce:true });
+  }
+</script>
 <style>
   * { box-sizing: border-box; }
   body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; color: #333; min-height: 100vh;
@@ -36,6 +48,12 @@
   .card.mir  { border-top: 5px solid #27ae60; }
   .card.hard { border-top: 5px solid #ef6c00; }
   .card.drag { border-top: 5px solid #16a085; }
+  .arch-card { background:#fff; border-radius:14px; padding:14px; box-shadow:0 4px 12px rgba(0,0,0,.08);
+               font-size:14px; color:#2c3e50; display:flex; flex-direction:column; gap:4px; }
+  .arch-card .stars { font-weight:700; color:#7b2fbf; font-size:16px; }
+  .arch-card.done { border-left:5px solid #f1c40f; }
+  .arch-card.todo { border-left:5px solid #d9cfe3; color:#a08bb5; }
+  @media (max-width:720px) { #archive { grid-template-columns:1fr 1fr !important; } }
   .note { text-align: center; color: #a08bb5; font-size: 13px; margin-top: 26px; }
   .author { text-align: center; color: #b79ac9; font-size: 13px; margin-top: 6px; }
 </style>
@@ -95,8 +113,40 @@
       </div>
     </div>
 
+    <h2 class="head" style="font-size:24px; margin-top:30px;">Карта расследования</h2>
+    <p class="sub">Раскрытые дела сохраняются на этом устройстве — заходите и продолжайте</p>
+    <div id="archive" style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:10px;"></div>
+
    <p class="note">Задания меняются при каждом запуске. Удачи, сыщик! 🐾</p>
     <p class="author">Автор: Домахина Валентина Петровна, учитель начальных классов МБОУ «СОШ №12» г. Ноябрьск</p>
   </div>
+<script>
+(function(){
+  var KEY = 'umnokot_archive';
+  var CASES = [
+    {n:1, name:'«Цифровые улики» — математика'},
+    {n:2, name:'«Тайна великого и могучего»'},
+    {n:3, name:'«Следы на страницах»'},
+    {n:4, name:'«Загадки планеты»'},
+    {n:5, name:'«Самые хитрые дела»'},
+    {n:6, name:'«Музей улик»'}
+  ];
+  var archive = {};
+  try { archive = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e) {}
+
+  var box = document.getElementById('archive');
+  if (box) {
+    box.innerHTML = CASES.map(function(c){
+      var r = archive[c.n];
+      if (r) {
+        return '<div class="arch-card done"><span>Дело №' + c.n + '</span><b>' + c.name + '</b>' +
+               '<span class="stars">⭐ ' + r.stars + ' из ' + r.total + '</span></div>';
+      }
+      return '<div class="arch-card todo"><span>Дело №' + c.n + '</span><b>' + c.name + '</b>' +
+             '<span class="stars">не раскрыто</span></div>';
+    }).join('');
+  }
+})();
+</script>
 </body>
 </html>
