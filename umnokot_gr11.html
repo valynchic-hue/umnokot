@@ -1,0 +1,326 @@
+<!DOCTYPE html><html lang="ru"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>УмнОКот: Математика (11 класс)</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f4f8; margin: 0; padding: 20px; color: #333; }
+  .container { max-width: 600px; margin: auto; background: white; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); padding: 30px; }
+  h1 { text-align: center; color: #2c3e50; font-size: 24px; margin-bottom: 10px; }
+  .subtitle { text-align: center; color: #7f8c8d; margin-bottom: 30px; }
+  #game-area, #end-screen { display: none; }
+  #start-screen { text-align: center; }
+  button { background: #3498db; color: white; border: none; padding: 14px 28px; font-size: 18px; border-radius: 8px; cursor: pointer; transition: background 0.2s; }
+  button:hover { background: #2980b9; }
+  button.secondary { background: #95a5a6; }
+  button.secondary:hover { background: #7f8c8d; }
+  #question-text { font-size: 20px; line-height: 1.4; margin: 20px 0; color: #2c3e50; }
+  .options { display: flex; flex-direction: column; gap: 12px; }
+  .option-btn { text-align: left; padding-left: 18px; font-size: 16px; background: #ecf0f1; color: #2c3e50; border: none; border-radius: 6px; padding: 12px; cursor: pointer; }
+  .option-btn:hover { background: #dfe6e9; }
+  .option-btn:disabled { opacity: 0.6; cursor: default; }
+  #feedback { margin-top: 15px; font-weight: bold; min-height: 22px; }
+  .correct { color: #27ae60; }
+  .wrong { color: #c0392b; }
+  #score-bar { margin-top: 20px; display: flex; justify-content: space-between; align-items: center; }
+  #stars { font-size: 24px; }
+  #hint-btn { margin-top: 15px; background: #f39c12; }
+  #hint-btn:hover { background: #d35400; }
+  .hidden { display: none; }
+  .home-btn { position: fixed; top: 18px; left: 18px; z-index: 999; width: 48px; height: 48px; border-radius: 50%;
+              background: linear-gradient(135deg, #7b2fbf, #a450e0); color: #fff; font-size: 22px; text-decoration: none;
+              display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(123, 47, 191, 0.4);
+              transition: transform 0.15s, box-shadow 0.15s; }
+  .home-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(123, 47, 191, 0.55); }
+</style>
+<script>
+// Кнопка «Поделиться» — одинаковый блок для всех дел УмнОКота
+(function(){
+  function caseNumber() { return 15; }
+  function loadArchive() {
+    try { return JSON.parse(localStorage.getItem('umnokot_archive')) || {}; } catch(e) { return {}; }
+  }
+  function shareText() {
+    var n = caseNumber();
+    var name = '«Финальный рывок» — математика, 11 класс';
+    var r = loadArchive()[n];
+    var stars = r ? r.stars : 0, total = r ? r.total : 0;
+    var face = (total > 0 && stars === total) ? '\ud83c\udf89' : (total > 0 && stars * 2 >= total) ? '\ud83d\udc3e' : '\ud83d\udc31';
+    return 'Дело №' + n + ' ' + name + ' раскрыто! ' + face +
+           ' \u2b50 ' + stars + ' из ' + total + '. Проверь себя в тренажёре «УмнОКот»!';
+  }
+  function doShare() {
+    var text = shareText();
+    if (navigator.share) {
+      navigator.share({ title: 'УмнОКот', text: text }).catch(function(){});
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        function(){ alert('Текст скопирован! Вставь его в сообщение друзьям:\n\n' + text); },
+        function(){ alert(text); }
+      );
+    } else {
+      alert(text);
+    }
+  }
+  function addButton() {
+    var end = document.getElementById('end-screen');
+    if (!end || document.getElementById('btn-share')) return;
+    var b = document.createElement('button');
+    b.id = 'btn-share';
+    b.textContent = '\ud83d\udce4 Поделиться результатом';
+    b.style.cssText = 'display:inline-block; margin:14px 0 0 8px; padding:13px 26px; font-size:17px; font-weight:bold; border:none; border-radius:14px; cursor:pointer; background:#7b2fbf; color:#fff;';
+    b.onclick = doShare;
+    end.appendChild(b);
+  }
+  addButton();
+})();
+</script>
+</head>
+
+<body>
+  <a class="home-btn" href="index.html" title="На главную — выбрать другое дело">🏠</a>
+  <div class="container">
+    <h1>🐱 УмнОКот: Математика (11 класс)</h1>
+    <p class="subtitle">Алимов + Атанасян: производные, интегралы, стереометрия, ЕГЭ база!</p>
+
+    <div id="start-screen">
+      <p>Готов к расследованию? Каждый раз — новые дела!</p>
+      <button onclick="startGame()">Начать новое расследование</button>
+    </div>
+
+    <div id="game-area">
+      <div id="question-text"></div>
+      <div class="options" id="options-container"></div>
+      <div id="feedback"></div>
+      <div id="score-bar">
+        <span>Звёзды: <span id="stars">☆☆☆</span></span>
+        <span>Вопрос <span id="q-num">1</span>/14</span>
+      </div>
+      <button id="hint-btn" onclick="showHint()">Подсказка УмнОКота 💡</button>
+      <button class="secondary" onclick="skipQuestion()" style="margin-top:10px;">Пропустить вопрос</button>
+    </div>
+
+    <div id="end-screen">
+      <h2>🎉 Расследование завершено!</h2>
+      <p id="final-result"></p>
+      <p>Использовано подсказок: <span id="hints-used">0</span></p>
+      <button onclick="startGame()">Новое расследование 🔁</button>
+    </div>
+  </div>
+
+  <script>
+    function rnd(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function shuffleArray(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = array[i];
+        array[i] = array[j];
+        array[j] = t;
+      }
+      return array;
+    }
+
+    function makeQ(text, correct, wrongs, hint) {
+      const opts = [String(correct)];
+      for (let i = 0; i < wrongs.length && opts.length < 4; i++) {
+        if (opts.indexOf(String(wrongs[i])) === -1) opts.push(String(wrongs[i]));
+      }
+      let filler = 1;
+      while (opts.length < 4) {
+        opts.push(Number.isNaN(Number(correct)) ? 'не знаю' : String(Number(correct) + filler * 7));
+        filler++;
+      }
+      const options = shuffleArray(opts);
+      return { q: text, options: options, answer: options.indexOf(String(correct)), hint: hint };
+    }
+
+    const generators = [
+      function () {
+const a = rnd(2, 5);
+        return makeQ("Найди производную функции f(x) = x^" + a + ".", a + "x^" + (a - 1), ["x^" + a, a + "x^" + (a + 1), a + "x"], "Производная x^n = n·x^(n−1).");
+      },
+      function () {
+const a = rnd(2, 9);
+        return makeQ("Найди производную f(x) = " + a + "x. Ответ — коэффициент.", a, [a + 1, 1, 0], "Производная " + a + "x — это " + a + ".");
+      },
+      function () {
+const a = rnd(2, 5), b = rnd(1, 9);
+        return makeQ("Найди f′(1), если f(x) = " + a + "x² + " + b + ".", 2 * a, [a, a + b, b], "f′(x) = " + (2 * a) + "x. f′(1) = " + (2 * a) + ".");
+      },
+      function () {
+const a = rnd(2, 6);
+        return makeQ("Чему равен объём куба с ребром " + a + "?", a ** 3, [a * a, a * 6, a * a * a + 1], "V = a³ = " + (a ** 3) + ".");
+      },
+      function () {
+const a = rnd(2, 6);
+        return makeQ("Чему равна площадь поверхности куба с ребром " + a + "?", 6 * a * a, [a * a, a ** 3, 4 * a * a], "S = 6a² = " + (6 * a * a) + ".");
+      },
+      function () {
+const p = rnd(2, 18) * 5;
+        return makeQ("ЕГЭ база: найди " + p + "% от 400.", Math.floor(400 * p / 100), [p * 4, Math.floor(400 / p), p], "400 × " + p + "/100 = " + (Math.floor(400 * p / 100)) + ".");
+      },
+      function () {
+const a = rnd(2, 4);
+        return makeQ("Интеграл от x^" + (a - 1) + " dx по x от 0 до 1.", "1/" + a, [a, "1", "1/" + (a + 1)], "Первообразная: x^" + a + "/" + a + ".");
+      },
+      function () {
+const a = rnd(2, 5);
+        return makeQ("Объём цилиндра с радиусом " + a + " и высотой 1 (π ≈ 3):", 3 * a * a, [a * a, 6 * a, 3 * a], "V = πr²h.");
+      },
+      function () {
+const a = rnd(2, 10) * 5;
+        return makeQ("ЕГЭ база: после скидки 20% товар стоит " + (Math.floor(a * 80 / 100)) + " руб. Какова первоначальная цена?", a, [Math.floor(a * 80 / 100), a + 20, a * 20], "После скидки остаётся 80% цены.");
+      },
+    ];
+
+    const staticBank = [
+      makeQ("Производная x²:", "2x", ["x", "x²/2", "2"],
+        "(xⁿ)′ = n·xⁿ⁻¹."),
+      makeQ("Производная константы C:", 0, ["C", "1", "x"],
+        "Производная константы — 0."),
+      makeQ("Формула: (a + b)² = ?", "a² + 2ab + b²", ["a² + b²", "(a − b)²", "a² + ab + b²"],
+        "Квадрат суммы."),
+      makeQ("Объём шара радиуса R:", "(4/3)πR³", ["πR²", "4πR²", "(1/3)πR³"],
+        "V = (4/3)πR³."),
+      makeQ("Интеграл от 0 до 1 от функции x:", "1/2", ["1", "2", "0"],
+        "Первообразная x²/2."),
+      makeQ("Вероятность выпадения орла при подбрасывании монеты:", "1/2", ["1/4", "1", "2"],
+        "Два исхода, один благоприятный."),
+      makeQ("Сколько процентов от 200 составляет 50?", 25, ["50", "4", "15"],
+        "50/200 × 100% = 25%."),
+      makeQ("sin(180°) =", 0, ["1", "−1", "не определено"],
+        "sin(180°) = 0."),
+    ];
+
+    function buildQuiz() {
+      const pool = [];
+      let i;
+      for (i = 0; i < staticBank.length; i++) pool.push(staticBank[i]);
+      for (i = 0; i < generators.length; i++) pool.push(generators[i]());
+      return shuffleArray(pool).slice(0, 14);
+    }
+
+    let currentQIndex = 0;
+    let score = 0;
+    let hintsUsed = 0;
+    let selectedQuestions = [];
+    let answered = false;
+
+    function umnokotSaveResult(caseNumber, stars, total) {
+      try {
+        var KEY = 'umnokot_archive';
+        var archive = {};
+        try { archive = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e) {}
+        var best = archive[caseNumber];
+        if (!best || stars > best.stars) {
+          archive[caseNumber] = {stars: stars, total: total, date: new Date().toISOString()};
+          localStorage.setItem(KEY, JSON.stringify(archive));
+        }
+      } catch(e) {}
+    }
+
+    function startGame() {
+      selectedQuestions = buildQuiz();
+      currentQIndex = 0;
+      score = 0;
+      hintsUsed = 0;
+      answered = false;
+
+      document.getElementById('start-screen').style.display = 'none';
+      document.getElementById('end-screen').style.display = 'none';
+      document.getElementById('game-area').style.display = 'block';
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      const q = selectedQuestions[currentQIndex];
+      answered = false;
+      document.getElementById('question-text').innerText = q.q;
+
+      const container = document.getElementById('options-container');
+      container.innerHTML = '';
+
+      const shuffledOptions = shuffleArray(q.options.map(function (opt, idx) {
+        return { text: opt, index: idx };
+      }));
+
+      shuffledOptions.forEach(function (opt) {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerText = opt.text;
+        btn.onclick = function () { checkAnswer(opt.index === q.answer, q, btn); };
+        container.appendChild(btn);
+      });
+
+      document.getElementById('feedback').innerText = '';
+      document.getElementById('q-num').innerText = currentQIndex + 1;
+      updateStars();
+    }
+
+    function checkAnswer(isCorrect, q, clickedBtn) {
+      if (answered) return;
+      answered = true;
+
+      const feedback = document.getElementById('feedback');
+      if (isCorrect) {
+        feedback.innerText = '✅ Правильно! Молодец, сыщик!';
+        feedback.className = 'correct';
+        score++;
+        if (clickedBtn) clickedBtn.style.background = '#d4efdf';
+      } else {
+        feedback.innerText = '❌ Ошибка. Правильный ответ: ' + q.options[q.answer];
+        feedback.className = 'wrong';
+        if (clickedBtn) clickedBtn.style.background = '#fadbd8';
+      }
+
+      const buttons = document.querySelectorAll('.option-btn');
+      for (let i = 0; i < buttons.length; i++) buttons[i].disabled = true;
+      updateStars();
+
+      setTimeout(function () {
+        currentQIndex++;
+        if (currentQIndex >= selectedQuestions.length) endGame();
+        else loadQuestion();
+      }, 1500);
+    }
+
+    function showHint() {
+      const q = selectedQuestions[currentQIndex];
+      alert(q.hint);
+      hintsUsed++;
+    }
+
+    function skipQuestion() {
+      currentQIndex++;
+      if (currentQIndex >= selectedQuestions.length) endGame();
+      else loadQuestion();
+    }
+
+    function updateStars() {
+      let stars = '';
+      for (let i = 0; i < 3; i++) {
+        if (score > i) stars += '⭐';
+        else stars += '☆';
+      }
+      document.getElementById('stars').innerText = stars;
+    }
+
+    function endGame() {
+      umnokotSaveResult(15, score, 14);
+      document.getElementById('game-area').style.display = 'none';
+      document.getElementById('end-screen').style.display = 'block';
+
+      const resultText = document.getElementById('final-result');
+      let title;
+      if (score >= 12) title = "Финальный рывок — готов!";
+      else if (score >= 8) title = "Уверенный выпускник";
+      else title = "Юный покоритель ЕГЭ";
+      resultText.innerText = title + " Ты набрал " + score + " из 14.";
+      document.getElementById('hints-used').innerText = hintsUsed;
+    }
+  </script>
+
+
+</body></html>
